@@ -1,0 +1,98 @@
+import csv
+import os
+
+DATA_FILE = "finance_data.csv"
+
+def init_data_file():
+    if not os.path.exists(DATA_FILE):
+        with open(DATA_FILE, "w", newline='') as file:
+            writer = csv.writer(file)
+            writer.writerow(["Date", "Source", "Category", "Amount"])
+
+def add_transaction(date, source, category, amount):
+    with open(DATA_FILE, "a", newline='') as file:
+        writer = csv.writer(file)
+        writer.writerow([date, source, category, amount])
+    print("Transaction added successfully.")
+
+def view_transactions():
+    if not os.path.exists(DATA_FILE):
+        print("No data available.")
+        return
+    with open(DATA_FILE, "r") as file:
+        reader = csv.reader(file)
+        for row in reader:
+            print(row)
+
+def calculate_savings():
+    total_income, total_expense = 0, 0
+    if os.path.exists(DATA_FILE):
+        with open(DATA_FILE, "r") as file:
+            reader = csv.reader(file)
+            next(reader)
+            for row in reader:
+                amount = float(row[3])
+                if row[2].lower() == "income":
+                    total_income += amount
+                elif row[2].lower() == "expense":
+                    total_expense += amount
+    return total_income - total_expense
+
+if __name__ == "__main__":
+    init_data_file()
+    while True:
+        print("\n1. Add Transaction\n2. View Transactions\n3. Check Savings\n4. Exit")
+        choice = input("Enter your choice: ")
+        if choice == "1":
+            date = input("Enter date (YYYY-MM-DD): ")
+            source = input("Enter source (Salary, Business, etc.): ")
+            category = input("Enter category (Income/Expense): ")
+            amount = input("Enter amount: ")
+            add_transaction(date, source, category, amount)
+        elif choice == "2":
+            view_transactions()
+        elif choice == "3":
+            print(f"Your current savings: ₹{calculate_savings()}")
+        elif choice == "4":
+            print("Exiting...")
+            break
+        else:
+            print("Invalid choice, try again.")
+import yfinance as yf
+import pandas as pd
+from sklearn.linear_model import LinearRegression
+import numpy as np
+import matplotlib.pyplot as plt
+
+def stock_price_prediction(ticker="AAPL", days=7):
+    print(f"Fetching stock data for {ticker}...")
+    data = yf.download(ticker, period="1y")
+    data = data[['Close']].reset_index()
+
+    data['Day'] = np.arange(len(data))
+    X = data[['Day']]
+    y = data['Close']
+
+    model = LinearRegression()
+    model.fit(X, y)
+
+    future_days = np.arange(len(data), len(data) + days)
+    predicted_prices = model.predict(future_days.reshape(-1, 1))
+
+    print("\nPredicted Prices for next days:")
+    for i, price in enumerate(predicted_prices, 1):
+        print(f"Day {i}: {price:.2f}")
+
+    plt.figure(figsize=(10, 6))
+    plt.plot(data['Date'], data['Close'], label='Historical Prices')
+    plt.plot(pd.date_range(data['Date'].iloc[-1], periods=days+1, freq='D')[1:], predicted_prices, label='Predicted Prices')
+    plt.xlabel("Date")
+    plt.ylabel("Price")
+    plt.legend()
+    plt.title(f"{ticker} Stock Price Prediction")
+    plt.show()
+
+if __name__ == "__main__":
+    ticker = input("Enter stock ticker (e.g., AAPL, TCS.NS): ")
+    days = int(input("Enter number of days for prediction: "))
+    stock_price_prediction(ticker, days)
